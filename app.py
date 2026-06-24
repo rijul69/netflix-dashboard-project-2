@@ -120,6 +120,11 @@ Interactive Netflix Analytics & Insights
 
 </div>
 """, unsafe_allow_html=True)
+st.markdown("""
+<h3 style='text-align:center; color:white;'>
+🍿 Unlimited Movies, TV Shows & Analytics
+</h3>
+""", unsafe_allow_html=True)
 
 # ---------------- LOADING ----------------
 
@@ -167,37 +172,94 @@ filtered_df = df[
         selected_year[1]
     ))
 ]
+search_title = st.sidebar.text_input(
+    "🔍 Search Title"
+)
+
+if search_title:
+    filtered_df = filtered_df[
+        filtered_df['title']
+        .str.contains(search_title, case=False, na=False)
+    ]
 
 # ---------------- KPI CARDS ----------------
 
-st.markdown("## 📊 Dashboard Overview")
+# ---------------- PREMIUM KPI CARDS ----------------
 
-c1, c2, c3, c4 = st.columns(4)
+st.markdown("""
+<h1 style='text-align:center;
+color:#ffffff;
+font-size:42px;
+margin-bottom:30px;'>
+📊 Dashboard Overview
+</h1>
+""", unsafe_allow_html=True)
 
-c1.metric(
-    "Total Titles",
-    len(filtered_df)
-)
+k1, k2, k3, k4 = st.columns(4)
 
-c2.metric(
-    "Movies",
-    len(filtered_df[
-        filtered_df['type'] == 'Movie'
-    ])
-)
+with k1:
+    st.markdown(f"""
+    <div style="
+    background: linear-gradient(135deg,#E50914,#ff4b2b);
+    padding:25px;
+    border-radius:20px;
+    text-align:center;
+    box-shadow:0 0 25px rgba(229,9,20,0.5);
+    ">
+        <h3 style='color:white;'>🎬 Total Titles</h3>
+        <h1 style='color:white;font-size:45px;'>
+        {len(filtered_df)}
+        </h1>
+    </div>
+    """, unsafe_allow_html=True)
 
-c3.metric(
-    "TV Shows",
-    len(filtered_df[
-        filtered_df['type'] == 'TV Show'
-    ])
-)
+with k2:
+    st.markdown(f"""
+    <div style="
+    background: linear-gradient(135deg,#7928CA,#FF0080);
+    padding:25px;
+    border-radius:20px;
+    text-align:center;
+    box-shadow:0 0 25px rgba(255,0,128,0.5);
+    ">
+        <h3 style='color:white;'>🎥 Movies</h3>
+        <h1 style='color:white;font-size:45px;'>
+        {len(filtered_df[filtered_df['type']=='Movie'])}
+        </h1>
+    </div>
+    """, unsafe_allow_html=True)
 
-c4.metric(
-    "Countries",
-    filtered_df['country'].nunique()
-)
+with k3:
+    st.markdown(f"""
+    <div style="
+    background: linear-gradient(135deg,#11998e,#38ef7d);
+    padding:25px;
+    border-radius:20px;
+    text-align:center;
+    box-shadow:0 0 25px rgba(56,239,125,0.5);
+    ">
+        <h3 style='color:white;'>📺 TV Shows</h3>
+        <h1 style='color:white;font-size:45px;'>
+        {len(filtered_df[filtered_df['type']=='TV Show'])}
+        </h1>
+    </div>
+    """, unsafe_allow_html=True)
 
+with k4:
+    st.markdown(f"""
+    <div style="
+    background: linear-gradient(135deg,#fc4a1a,#f7b733);
+    padding:25px;
+    border-radius:20px;
+    text-align:center;
+    box-shadow:0 0 25px rgba(247,183,51,0.5);
+    ">
+        <h3 style='color:white;'>🌍 Countries</h3>
+        <h1 style='color:white;font-size:45px;'>
+        {filtered_df['country'].nunique()}
+        </h1>
+    </div>
+    """, unsafe_allow_html=True)
 # ---------------- TABS ----------------
 
 tab1, tab2, tab3 = st.tabs([
@@ -277,6 +339,100 @@ with tab1:
         country_chart,
         use_container_width=True
     )
+    release_chart = px.histogram(
+    filtered_df,
+    x='release_year',
+    title='Release Year Distribution',
+    color_discrete_sequence=['#E50914']
+)
+
+release_chart.update_layout(
+    paper_bgcolor='#1c1c1c',
+    plot_bgcolor='#1c1c1c',
+    font_color='white'
+)
+
+st.plotly_chart(
+    release_chart,
+    use_container_width=True
+)
+top_ratings = (
+    filtered_df['rating']
+    .value_counts()
+    .head(10)
+)
+
+rating_bar = px.bar(
+    x=top_ratings.index,
+    y=top_ratings.values,
+    title='Top Ratings on Netflix',
+    color=top_ratings.values,
+    color_continuous_scale='reds'
+)
+
+rating_bar.update_layout(
+    paper_bgcolor='#1c1c1c',
+    plot_bgcolor='#1c1c1c',
+    font_color='white'
+)
+
+st.plotly_chart(
+    rating_bar,
+    use_container_width=True
+)
+top_directors = (
+    filtered_df['director']
+    .dropna()
+    .value_counts()
+    .head(10)
+)
+
+director_chart = px.bar(
+    x=top_directors.values,
+    y=top_directors.index,
+    orientation='h',
+    title='Top Directors',
+    color=top_directors.values,
+    color_continuous_scale='reds'
+)
+
+director_chart.update_layout(
+    paper_bgcolor='#1c1c1c',
+    plot_bgcolor='#1c1c1c',
+    font_color='white'
+)
+
+st.plotly_chart(
+    director_chart,
+    use_container_width=True
+)
+country_data = (
+    filtered_df['country']
+    .dropna()
+    .value_counts()
+    .reset_index()
+)
+
+country_data.columns = ['country', 'count']
+
+map_chart = px.choropleth(
+    country_data,
+    locations='country',
+    locationmode='country names',
+    color='count',
+    title='Netflix Content Across Countries',
+    color_continuous_scale='Reds'
+)
+
+map_chart.update_layout(
+    paper_bgcolor='#1c1c1c',
+    font_color='white'
+)
+
+st.plotly_chart(
+    map_chart,
+    use_container_width=True
+)
 
 # ---------------- TAB 2 ----------------
 
@@ -333,12 +489,40 @@ with tab2:
         genre_chart,
         use_container_width=True
     )
+    actors = (
+    filtered_df['cast']
+    .dropna()
+    .str.split(', ', expand=True)
+    .stack()
+)
+
+top_actors = actors.value_counts().head(10)
+
+actor_chart = px.bar(
+    x=top_actors.values,
+    y=top_actors.index,
+    orientation='h',
+    title='Top Actors on Netflix',
+    color=top_actors.values,
+    color_continuous_scale='reds'
+)
+
+actor_chart.update_layout(
+    paper_bgcolor='#1c1c1c',
+    plot_bgcolor='#1c1c1c',
+    font_color='white'
+)
+
+st.plotly_chart(
+    actor_chart,
+    use_container_width=True
+)
 
     # ---------------- INSIGHTS ----------------
 
-    st.markdown("## 📌 Key Insights")
+st.markdown("## 📌 Key Insights")
 
-    st.info(f"""
+st.info(f"""
     ✔ Total Titles: {len(filtered_df)}
 
     ✔ Most Content Type:
